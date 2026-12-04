@@ -160,11 +160,13 @@ function mountScene(host,def,root){
   const durOf=()=>typeof def.dur==='function'?def.dur(P):def.dur;
   const slowOf=()=>typeof def.slow==='function'?def.slow(P):(def.slow||1);
   const seek=$('.seek',host),tro=$('.tro',host),pb=$('.play',host);
-  function paint(){
+  let dcT=0;
+  function paint(fast){
     const d=durOf();t=clamp(t,0,d);seek.value=Math.round(t/d*1000);
     tro.textContent=def.tfmt===null?'':(def.tfmt?def.tfmt(t,P):'t = '+nf(t,2)+' s');
     $$('.seg button',host).forEach(b=>b.classList.toggle('on',b.dataset.m===P.mode));
-    def.update(st,t,P,S);S.declutter();
+    def.update(st,t,P,S);
+    const now=performance.now();if(!fast||now-dcT>90){S.declutter();dcT=now}
   }
   function stop(){playing=false;cancelAnimationFrame(raf);pb.classList.remove('is-playing');$('span',pb).textContent='נגן';$('.ic',pb).setAttribute('d','M7 4l13 8-13 8z')}
   function loop(ts){
@@ -172,7 +174,7 @@ function mountScene(host,def,root){
     const dt=Math.min(.05,(ts-last)/1000);last=ts;
     t+=dt/slowOf();
     if(t>=durOf()){t=durOf();paint();stop();return}
-    paint();raf=requestAnimationFrame(loop)}
+    paint(true);raf=requestAnimationFrame(loop)}
   function play(){
     if(playing){stop();return}
     if(t>=durOf()-1e-6)t=0;
@@ -190,6 +192,9 @@ function mountScene(host,def,root){
       if(tt!=null)t=tt==='end'?durOf():tt==='start'?0:tt;
       paint()},
     play,stop};
+  /* save battery/CPU: pause when scrolled away or tab hidden */
+  if('IntersectionObserver' in window){new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(!vis&&playing)stop()},{threshold:0}).observe(host)}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop()});
   paint();
   return api;
 }
