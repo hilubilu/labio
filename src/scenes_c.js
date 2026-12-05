@@ -37,7 +37,7 @@ SC.P2={box:[380,250],dur:.78,slow:4.5,
  tfmt:t=>t<.5?'לפני הפגיעה':'תנועה מעגלית',
  build(S,st){
   const px=40,py=90;Object.assign(st,{px,py});
-  S.rect(px-10,20,10,210,'bld');S.text(px-2,238,'קיר','lbl muted');
+  S.rect(px-10,20,10,210,'bld');S.text(px-2,226,'קיר','lbl muted');
   S.line(px,py,px+100,py,'dash thin');
   st.orb=S.path([[0,0]],'trail');
   st.str=S.line(0,0,0,0,'st thick');
@@ -47,7 +47,7 @@ SC.P2={box:[380,250],dur:.78,slow:4.5,
   st.dL=S.dim('L');st.dL.set(px,py-14,px+100,py-14,'L',0,-8);
   st.info=S.text(160,226,'','lbl strong',{'text-anchor':'start'});
   st.info2=S.text(160,208,'','lbl muted',{'text-anchor':'start'});
-  S.text(160,190,'דוגמה: M=1kg, L=1m, m·v=10 kg·m/s','lbl muted',{'text-anchor':'start'});
+  S.text(160,190,'M=1kg, L=1m, m·v=10 kg·m/s','lbl muted',{'text-anchor':'start'});
  },
  update(st,t,P,S){
   const c={'1':[.2,50],'2':[.4,25],'3':[.1,100]}[P.mode],m=c[0],v=c[1],M=1,L=1,Vv=m*v/(M+m),Tn=(M+m)*Vv*Vv/L;

@@ -2,6 +2,11 @@
 /* ===== generic LessonDefinition -> 8-slide deck; curriculum ===== */
 const MQ=(q,o,a,w)=>({mcq:[q,o,a,w]});
 
+
+const DEP=k=>{let m;if(m=k.match(/^w1_(\d)_(\d)$/))return[k,`a1_${m[1]}`,`a0_${m[2]}`];if(m=k.match(/^w2_1_(\d)$/))return[k,`a1_${m[1]}`,'a2_1'];if(m=k.match(/^b1_(\d)$/))return[k,`a1_${m[1]}`];if(k==='b2_1')return[k,'a2_1'];
+ if(m=k.match(/^a1_(\d)$/))return[k,...[1,2].map(j=>`w1_${m[1]}_${j}`),`w2_1_${m[1]}`];if(k==='a2_1')return[k,'w2_1_1','w2_1_2','w2_1_3'];if(m=k.match(/^a0_(\d)$/))return[k,...[1,2,3].map(i=>`w1_${i}_${m[1]}`)];return[k]};
+function spot(root,k){const cv=$('.cv',root);if(!cv)return;const on=DEP(k);cv.classList.add('spot');$$('[data-k]',cv).forEach(g=>g.classList.toggle('sel',on.includes(g.dataset.k)))}
+function unspot(root){const cv=$('.cv',root);if(!cv)return;cv.classList.remove('spot');$$('.sel',cv).forEach(g=>g.classList.remove('sel'))}
 function runItem(host,it,cx,root){
   host.innerHTML='';
   if(it.mcq){mcq(host,...it.mcq);return}
@@ -19,31 +24,46 @@ function seq(host,items,cx,root,title){
     if(i<items.length-1){const b=document.createElement('button');b.type='button';b.className='btn pri nx';b.textContent='הבא';b.onclick=()=>{i++;go()};box.appendChild(b)}};
   go();
 }
-function lessonSlides(d){
+function lessonSlidesBase(d){
   const S=[];
   S.push({name:'שאלה',render(h){h.innerHTML=`<div class="bigq">${d.hook}</div><p class="sub">${d.sub}</p>`}});
   S.push({name:'דוגמה חיה',render(h,cx){h.innerHTML=`<h3 class="sh">${d.demo.h}</h3><p>${d.demo.p}</p><div class="cv"></div>`;
     cx.mount($('.cv',h),d.demo.sc,h,a=>{if(d.demo.t!=null){a.set(d.demo.set||{},d.demo.t)}else{a.set(d.demo.set||{},0);a.play()}})}});
   S.push({name:'העמקה',render(h){h.innerHTML=`<h3 class="sh">${d.cardsH}</h3><div class="cards3">${d.cards.map((c,i)=>`<div class="ncard"><b>${i+1}. ${c[0]}</b><p>${c[1]}</p>${c[2]?`<div class="eq" dir="ltr">${c[2]}</div>`:''}${c[3]?why(c[3]):''}</div>`).join('')}</div>`}});
-  S.push({name:'חקירה',render(h,cx){const e=d.exp;h.innerHTML=`<h3 class="sh">${e.h}</h3><p>${e.p}</p><div class="cv"></div>${e.items?`<div class="chips pb">${e.items.map((x,i)=>`<button type="button" data-i="${i}">${x.l}</button>`).join('')}</div>`:''}<div class="ins"></div>`;
+  S.push({name:'חקירה',render(h,cx){const e=d.exp;h.innerHTML=`<h3 class="sh">${e.h}</h3><p>${e.p}</p><div class="pill">${['תצוגה נקייה','וקטורים וערכים','נוסחאות מלאות'].map((x,i)=>`<button type="button" data-l="${i}" aria-pressed="${i===0}">${x}</button>`).join('')}</div><div class="cv lay-clean"></div>${e.items?`<div class="chips pb">${e.items.map((x,i)=>`<button type="button" data-i="${i}">${x.l}</button>`).join('')}</div>`:''}<div class="ins"></div>`;
     const ins=$('.ins',h);ins.innerHTML=inspector(null);let api;
-    const info=(k)=>{const r=(e.info||describeKey)(k,api.P);if(r)ins.innerHTML=inspector(r)};
+    $$('.pill button',h).forEach(b=>b.onclick=()=>{const l=+b.dataset.l;$$('.pill button',h).forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('.cv',h).classList.toggle('lay-clean',l===0);h.classList.toggle('lay-full',l===2)});
+    const info=(k)=>{const r=(e.info||describeKey)(k,api.P);if(r){ins.innerHTML=inspector(r);spot(h,k)}};h.reset=()=>{unspot(h);ins.innerHTML=inspector(null)};
     api=cx.mount($('.cv',h),e.sc,h,a=>{if(e.t!=null)a.set(e.set||{},e.t);else{a.set(e.set||{},0);if(e.play)a.play()}});
     h.addEventListener('click',ev=>{const k=ev.target.closest&&ev.target.closest('[data-k]');if(k&&!k.closest('.pb'))info(k.dataset.k)});
     (e.items||[]).forEach((x,i)=>$$('.pb button',h)[i].onclick=()=>{if(x.t!=null||x.set)api.set(x.set||{},x.t==null?(e.t||0):x.t);info(x.k)})}});
   S.push({name:'בדיקה',render(h,cx){h.innerHTML='<h3 class="sh">בדיקת הבנה</h3><div class="sq"></div>';seq($('.sq',h),d.chk,cx,h,'שאלה')}});
-  S.push({name:d.lab.name||'מעבדה',render(h,cx){h.innerHTML=`<h3 class="sh">${d.lab.h}</h3><p>${d.lab.p}</p>${d.lab.sc?'<div class="cv"></div>':''}${d.lab.shapes?`<div class="shapes" dir="ltr">${d.lab.shapes.map(x=>`<span>${x}</span>`).join('')}</div>`:''}${d.lab.why?why(d.lab.why):''}${d.lab.ref?`<button type="button" class="btn ref">${d.lab.ref[1]}</button>`:''}`;
+  S.push({name:(d.lab&&d.lab.name)||'מעבדה',render(h,cx){h.innerHTML=`<h3 class="sh">${d.lab.h}</h3><p>${d.lab.p}</p>${d.lab.sc?'<div class="cv"></div>':''}${d.lab.shapes?`<div class="shapes" dir="ltr">${d.lab.shapes.map(x=>`<span>${x}</span>`).join('')}</div>`:''}${d.lab.why?why(d.lab.why):''}${d.lab.ref?`<button type="button" class="btn ref">${d.lab.ref[1]}</button>`:''}`;
     if(d.lab.sc)cx.mount($('.cv',h),d.lab.sc,h,a=>{a.set(d.lab.set||{},d.lab.t==null?0:d.lab.t);if(d.lab.t==null)a.play()});
     if(d.lab.ref)$('.ref',h).onclick=()=>{location.hash=lessonHref(d.lab.ref[0])}}});
   S.push({name:'סיכום',render(h,cx){h.innerHTML=`<h3 class="sh">שאלות סיכום</h3><div class="qs"></div><div class="sumcardx"><b>סיכום השיעור</b><div class="eq" dir="ltr">${d.sum.eq}</div><p>${d.sum.p}</p>${d.sum.why?why(d.sum.why):''}</div><button type="button" class="btn pri go">מעבר לעמוד התרגול</button>`;
-    d.sum.qs.forEach(q=>mcq($('.qs',h),...q));$('.go',h).onclick=()=>cx.go(7)}});
-  S.push({name:'תרגול',render(h,cx){h.innerHTML='<h3 class="sh">עמוד התרגול</h3><div class="chips pr">'+d.prac.map((p,i)=>`<button type="button" aria-pressed="${i===0}" data-i="${i}">${i+1} ${p.l}</button>`).join('')+'</div><div class="pa"></div>';
+    d.sum.qs.forEach(q=>mcq($('.qs',h),...q));$('.go',h).onclick=()=>cx.go(d._last==null?7:d._last)}});
+  S.push({name:'תרגול',render(h,cx){h.innerHTML='<h3 class="sh">עמוד התרגול</h3><p class="lvleg"><i class="lv-a"></i>בסיס <i class="lv-b"></i>הבנה ויישום <i class="lv-c"></i>רמת בגרות</p><div class="chips pr">'+d.prac.map((p,i)=>`<button type="button" aria-pressed="${i===0}" data-i="${i}" class="lv-${p.lv||'a'}">${i+1} ${p.l||'סימולטור'}</button>`).join('')+'</div><div class="pa"></div>';
     const pa=$('.pa',h),run=i=>{$$('.pr button',h).forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===i)));runItem(pa,d.prac[i],cx,h)};
     $$('.pr button',h).forEach(b=>b.onclick=()=>run(+b.dataset.i));run(0)}});
   return S;
 }
+
+/* lesson types: intro 6 slides, follow-up 8, deep 10 (adds a "why" slide and an edge-cases slide) */
+function lessonSlides(d){
+  const B=lessonSlidesBase(d),t=d.type||'follow';
+  const why_={name:'למה',render(h){const w=d.why||{h:'',p:'',qs:[]};h.innerHTML=`<h3 class="sh">${w.h}</h3><p>${w.p}</p>${w.card?`<div class="ncard"><b>${w.card[0]}</b><p>${w.card[1]}</p>${w.card[2]?`<div class="eq" dir="ltr">${w.card[2]}</div>`:''}</div>`:''}<div class="qs"></div>`;(w.qs||[]).forEach(q=>mcq($('.qs',h),...q))}};
+  const edge_={name:'טעויות וחריגים',render(h){const e=d.edge||{h:'',items:[]};h.innerHTML=`<h3 class="sh">${e.h}</h3><div class="cards3">${e.items.map((c,i)=>`<div class="ncard edge"><b>${i+1}. ${c[0]}</b><p>${c[1]}</p>${c[2]?`<div class="eq" dir="ltr">${c[2]}</div>`:''}${c[3]?why(c[3]):''}</div>`).join('')}</div>`}};
+  let S=B;
+  if(t==='intro')S=[B[0],B[1],B[2],B[4],B[6],B[7]];
+  else if(t==='deep')S=[B[0],B[1],B[2],B[3],B[4],why_,edge_,B[5],B[6],B[7]];
+  d._last=S.length-1;
+  if(d.recall&&d.recall.length){const r=S[0].render;S[0]={name:S[0].name,render(h,cx){r.call(this,h,cx);const w=document.createElement('div');w.className='recall';w.innerHTML='<h4 class="sh2">לפני שמתחילים: שליפה מהזיכרון</h4><div class="rq"></div>';h.appendChild(w);d.recall.forEach(q=>mcq($('.rq',w),...q))}}}
+  return S;
+}
+function tune(id,patch){const d=defs.find(x=>x.id===id);if(!d)return;Object.assign(d,patch);DECKS[id].slides=lessonSlides(d);if(patch.sub!=null)DECKS[id].sub=patch.sub}
 const defs=[];
-function L(d){if(d.sum_qs&&d.sum_qs!==0)d.sum.qs=d.sum_qs;defs.push(d);DECKS[d.id]={title:d.title,back:'ch-'+d.ch,slides:lessonSlides(d)}}
+function L(d){if(d.sum_qs&&d.sum_qs!==0)d.sum.qs=d.sum_qs;defs.push(d);DECKS[d.id]={title:d.title,back:d.back||('ch-'+d.ch),slides:lessonSlides(d)}}
 const nodeInfo=(k,P)=>{const a=P.a,b=P.b,u=a*b,v=u+b,f=v*v,dv=2*v,du=dv,N={
  n_a:{t:'צומת a (קלט)',eq:`a = ${a} &emsp; ∂f/∂a = b·∂f/∂u = ${b}·${du} = ${b*du}`,m:'קלט. בחלחול אחורה מקבל את הנגזרת שמגיעה מ־u.'},
  n_b:{t:'צומת b (קלט)',eq:`b = ${b} &emsp; ∂f/∂b = a·${du} + ${dv} = ${a*du+dv}`,m:'b נכנס לשני צמתים (u ו־v), ולכן שני מסלולים מחוברים.'},

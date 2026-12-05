@@ -16,12 +16,12 @@ function route(){
   stopAll();
   const h=location.hash.slice(1)||'home';
   const [a,b]=[h.split('-')[0],h.split('-').slice(1).join('-')];
-  const cur=a==='home'?'':a==='map'?'phys':a==='deck'&&b==='ball'?'phys':a==='cs'||a==='les'||a==='ch'||a==='deck'||(a==='sum'&&SUM[b]&&SUM[b].cs)?'cs':a==='q'?tgrp((PHYS.find(x=>x.id===b)||{}).topic):a==='sum'?tgrp(b):tgrp(h.split('-')[1]||store.get('topic','ball'));
+  const cur=a==='home'?'':a==='map'?(b==='math'?'math':b==='chem'?'chem':'phys'):a==='deck'&&b==='ball'?'phys':a==='deck'&&/^m\d/.test(b)?'math':a==='deck'&&/^c\d/.test(b)?'chem':a==='cs'||a==='les'||a==='ch'||a==='deck'||(a==='sum'&&SUM[b]&&SUM[b].cs)?'cs':a==='q'?tgrp((PHYS.find(x=>x.id===b)||{}).topic):a==='sum'?tgrp(b):tgrp(h.split('-')[1]||store.get('topic','ball'));
   $$('.tabs button').forEach(t=>t.setAttribute('aria-selected',String(t.dataset.t===cur)));
   if(a==='q'){const q=PHYS.find(x=>x.id===b);if(q){viewQ(q);window.scrollTo(0,0);return}}
   if(a==='sum'&&SUM[b]){viewSum(b);window.scrollTo(0,0);return}
   if(a==='home'){viewHome();window.scrollTo(0,0);return}
-  if(a==='map'){viewMap();window.scrollTo(0,0);return}
+  if(a==='map'){b==='math'?viewMapMath():b==='chem'?viewMapChem():viewMap();window.scrollTo(0,0);return}
   if(a==='les')store.set('vis_'+b,1);
   if(a==='deck'){viewDeck(b);window.scrollTo(0,0);return}
   if(a==='ch'){viewChapter(b);window.scrollTo(0,0);return}
@@ -183,9 +183,29 @@ function viewSum(id){
   const apply=m=>{if(m)root.setAttribute('data-theme',m);else root.removeAttribute('data-theme')};
   apply(store.get('theme',null));
   tb.onclick=()=>{const dark=root.getAttribute('data-theme')==='dark'||(!root.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme:dark)').matches);const n=dark?'light':'dark';apply(n);store.set('theme',n)};
-  $$('.tabs button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.t==='cs'?'cs-'+store.get('csg','basics'):(b.dataset.t==='math'?'phys-'+store.get('mtopic','calc'):'map-phys')});
+  $$('.tabs button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.t==='cs'?'cs-'+store.get('csg','basics'):(b.dataset.t==='math'?'map-math':b.dataset.t==='chem'?'map-chem':'map-phys')});
   route();
 })();
 
 (function(){const s=document.getElementById('splash');if(!s)return;let done=false;const hide=()=>{if(done)return;done=true;s.classList.add('out');setTimeout(()=>s.remove(),450)};
  s.addEventListener('click',hide);setTimeout(hide,matchMedia('(prefers-reduced-motion:reduce)').matches?500:1900)})();
+
+/* clean math: X_{...} / X_y / ^{...} in text become real sub/superscripts */
+/* universal math rendering: every math run in math-lesson text becomes LaTeX -> native MathML (stacked fractions, full root roofs, real sub/superscripts) */
+(function(){
+  const E='A-Za-z0-9\\)\\]\\}¹²³⁰-⁹⁺⁻ⁿᵏ₀-₉′°π%!∞',B='A-Za-z0-9\\s=,.+\\-−·•×÷\\/^_(){}\\[\\]¹²³⁰-⁹⁺⁻ⁿᵏ₀-₉₊₋′°√∛π∫Σ∑∞⟹⟺→≥≤≠<>|!%∈∧±≈αβγδθλμω',
+   re=new RegExp('(?:\\$[^$\\n]+\\$)|(?:-(?=[0-9A-Za-z√(]))?[A-Za-z0-9\\(√∛π∫Σ∑∞−\\[\\{][A-Za-z0-9\\(√∛π∫Σ∑∞′\\{]*(?:['+B+']*['+E+'])?','g');
+  const skip=/^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION|MATH|SVG|svg|text|tspan|TITLE)$/,HEB=/[֐-׿]/;
+  const on=()=>/^#(deck-m\d|map-math)/.test(location.hash);
+  const mk=src=>{const tex=src[0]==='$'?src.slice(1,-1):MML.raw2tex(src);const s=document.createElement('span');s.className='mt';s.dir='ltr';s.innerHTML=MML.tex2mml(tex);if(s.firstChild.getAttribute&&s.firstChild.getAttribute('display')==='block')s.classList.add('blk');return s};
+  const wrap=(n,force)=>{
+    if(n.nodeType===3){const s=n.nodeValue,p=n.parentNode;if(!p||skip.test(p.nodeName)||p.closest('.mt,svg,math'))return;
+      const f=force||p.closest('.eq,.mqb');const sig=/[=≥≤√∫→⟹²³ⁿ₀-₉]|[A-Za-z0-9)]\/[A-Za-z0-9(]/.test(s);if(!/[A-Za-z0-9√∫]|\$/.test(s)||(!f&&!sig&&!HEB.test(s)))return;
+      re.lastIndex=0;const fr=document.createDocumentFragment();let last=0,m,any=false;
+      while((m=re.exec(s))){if(!m[0].trim())continue;if(/^[0-9]+\.?$/.test(m[0])&&HEB.test(s)&&!p.closest('.eq,.mqb'))continue;fr.appendChild(document.createTextNode(s.slice(last,m.index)));fr.appendChild(mk(m[0]));last=m.index+m[0].length;any=true}
+      if(!any)return;fr.appendChild(document.createTextNode(s.slice(last)));p.replaceChild(fr,n);return}
+    if(n.nodeType===1&&!skip.test(n.nodeName)&&!n.closest('svg,.mt'))[...n.childNodes].forEach(c=>wrap(c,force))};
+  const root=document.getElementById('app')||document.body;
+  new MutationObserver(ms=>{if(!on())return;for(const m of ms)for(const a of m.addedNodes)wrap(a)}).observe(root,{childList:true,subtree:true});
+  window.addEventListener('hashchange',()=>setTimeout(()=>on()&&wrap(root),60));if(on())wrap(root);
+})();

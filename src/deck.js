@@ -35,11 +35,14 @@ function viewChapter(n){
 }
 
 /* ---------- helpers for the deck ---------- */
-const ltr=h=>String(h).split(/(<[^>]+>|&[a-z]+;)/).map(s=>/^(<|&)/.test(s)?s:s.replace(/[A-Za-z0-9\[\(√][A-Za-z0-9\s=,.+\-−·×\/^()\[\]²³√⟹]*[A-Za-z0-9\)\]²³]/g,m=>`<bdi dir="ltr">${m}</bdi>`)).join('');
-function mcq(host,q,opts,correct,why){q=ltr(q);opts=opts.map(ltr);why=ltr(why);
-  const d=el(`<div class="mq"><div class="mqq">${q}</div><div class="mqo"></div><div class="mqf" hidden></div></div>`).firstElementChild;
-  opts.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='btn mqb';b.innerHTML=o;
-    b.onclick=()=>{$$('.mqb',d).forEach(x=>x.classList.remove('ok','no'));b.classList.add(i===correct?'ok':'no');const f=$('.mqf',d);f.hidden=false;f.innerHTML=i===correct?'נכון. '+why:'כמעט. נסו שוב.'};
+const ltr=h=>String(h);
+function mcq(host,q,opts,correct,why,hint){q=ltr(q);opts=opts.map(ltr);why=ltr(why);hint=hint?ltr(hint):'';
+  const d=el(`<div class="mq"><div class="mqq">${q}</div><div class="mqo"></div><div class="mqf" hidden aria-live="polite"></div></div>`).firstElementChild;
+  const ord=opts.map((o,i)=>i);for(let i=ord.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
+  let wrong=0;
+  ord.forEach(i=>{const o=opts[i],b=document.createElement('button');b.type='button';b.className='btn mqb';b.innerHTML=o;
+    b.onclick=()=>{$$('.mqb',d).forEach(x=>x.classList.remove('ok','no'));const ok=i===correct;b.classList.add(ok?'ok':'no');const f=$('.mqf',d);f.hidden=false;
+      if(ok)f.innerHTML='<b>נכון.</b> '+why;else{wrong++;f.innerHTML=wrong===1&&hint?'<b>רמז:</b> '+hint:'<b>איפה הקושי:</b> '+why+' נסו שוב.'}};
     $('.mqo',d).appendChild(b)});
   host.appendChild(d);return d;
 }
@@ -76,8 +79,7 @@ function viewDeck(id){
   stopAll();const D=DECKS[id];if(!D){location.hash='cs-data';return}
   document.body.classList.add('deckmode');
   const N=D.slides.length;let cur=Math.min(store.get('deckpos_'+id,0),N-1);store.set('deckpos_'+id,0);
-  const v=el(`<div class="deckhead"><button type="button" class="back">‹ לפרק</button><div class="dt">${D.title}</div></div>
-   <div class="chips mode dm"><button type="button" data-m="learn">מצב למידה</button><button type="button" data-m="practice">עמוד תרגול</button></div>
+  const v=el(`<div class="topbar"><button type="button" class="back">‹ למפה</button><div class="chips mode dm"><button type="button" data-m="learn">מצב למידה</button><button type="button" data-m="practice">זירת תרגול</button></div></div>
    <div class="stepper">${D.slides.map((s,i)=>`<button type="button" data-i="${i}" aria-label="${s.name}"><i></i><span>${s.name}</span></button>`).join('')}</div>
    <div class="deck"></div>
    <div class="decknav"><button type="button" class="btn prev">${ICON.ch}הקודם</button><span class="cnt" dir="ltr"></span><button type="button" class="btn pri next">הבא${ICON.ch}</button></div>`);
@@ -99,7 +101,7 @@ function viewDeck(id){
   app.replaceChildren(v);
   const fit=()=>{const r=deck.getBoundingClientRect(),tabs=$('.tabs').offsetHeight,nav=$('.decknav',v).offsetHeight;deck.style.height=Math.max(340,innerHeight-r.top-nav-tabs-18)+'px'};
   fit();addEventListener('resize',fit);
-  const key=e=>{if(!document.body.classList.contains('deckmode'))return;if(/INPUT|TEXTAREA/.test((e.target||{}).tagName))return;if(e.key==='ArrowLeft')show(cur+1);if(e.key==='ArrowRight')show(cur-1)};
+  const key=e=>{if(!document.body.classList.contains('deckmode'))return;if(/INPUT|TEXTAREA/.test((e.target||{}).tagName))return;if(e.key==='ArrowLeft')show(cur+1);if(e.key==='ArrowRight')show(cur-1);if(e.key==='Escape'&&slides[cur].reset)slides[cur].reset();if(e.key===' '&&!/BUTTON|A/.test((e.target||{}).tagName)){const pb=$('.play',slides[cur]);if(pb){pb.click();e.preventDefault()}}};
   document.addEventListener('keydown',key);
   let sx=null;deck.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
   deck.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>70&&!e.target.closest('input,.scn-wrap svg'))show(cur+(dx<0?1:-1))},{passive:true});
@@ -202,9 +204,10 @@ function viewHome(){
   $$('.hchoice button',v).forEach(b=>b.onclick=()=>{store.set('hm',b.dataset.m);viewHome()});
   const go=(grp)=>{
     if(grp==='phys'){if(mode==='lesson')location.hash='map-phys';else{store.set('mode','practice');location.hash='phys-'+store.get('ptopic','ball')}}
-    if(grp==='math'){store.set('mode',mode==='lesson'?'lesson':'practice');location.hash='phys-'+store.get('mtopic','calc')}
+    if(grp==='math'){if(mode==='lesson')location.hash='map-math';else{store.set('mode','practice');location.hash='phys-'+store.get('mtopic','calc')}}
+    if(grp==='chem')location.hash='map-chem';
     if(grp==='cs'){if(mode==='lesson')location.hash='cs-data';else{store.set('chmode','practice');location.hash='ch-1'}}};
-  [['phys','פיזיקה','חוק שני, בליסטיקה, תנועה מעגלית, תנע, אנרגיה, תנודות וגלים'],['math','מתמטיקה','חדו״א, גאומטריה וטריגונומטריה'],['cs','מדעי המחשב','פרקים: וקטורים ומטריצות, התפלגות, K-Means, גרדיאנט, רגרסיה ורשתות נוירונים']].forEach(([g,t,s])=>{
+  [['phys','פיזיקה','חוק שני, בליסטיקה, תנועה מעגלית, תנע, אנרגיה, תנודות וגלים'],['math','מתמטיקה','שאלון 571: אינדוקציה, סדרות, הסתברות, גאומטריה, טריגונומטריה וחדו״א'],['chem','כימיה','מול, חומרים יוניים, שריפה, גורם מגביל, ריכוז ושיקוע'],['cs','מדעי המחשב','פרקים: וקטורים ומטריצות, התפלגות, K-Means, גרדיאנט, רגרסיה ורשתות נוירונים']].forEach(([g,t,s])=>{
     const b=document.createElement('button');b.type='button';b.className='qcard';b.innerHTML=`<div class="tx"><h3>${t}</h3><div class="meta">${s}</div></div>`;b.onclick=()=>go(g);$('.hs',v).appendChild(b)});
   app.replaceChildren(v);
 }

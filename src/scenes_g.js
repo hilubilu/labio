@@ -111,7 +111,7 @@ SC.GL2={box:[380,270],dur:3,slow:1.3,
  params:[{id:'x1',label:'אורך עלה כותרת (ס״מ)',min:1,max:7,step:.1,val:4.5,fmt:v=>nf(v,1)},{id:'x2',label:'רוחב עלה כותרת (ס״מ)',min:.1,max:2.5,step:.1,val:1.5,fmt:v=>nf(v,1)}],
  tfmt:t=>['שתי מדידות','סכום משוקלל z','סיגמואיד: הסתברות'][Math.min(2,Math.floor(t))],
  build(S,st){
-  S.text(46,258,'מדידות הפרח','lbl strong');
+  S.text(60,250,'מדידות הפרח','lbl strong');
   st.i1=S.circle(46,216,19,'node in');st.i1t=S.text(46,212,'','cv');S.text(46,190,'אורך','lbl idx');
   st.i2=S.circle(46,150,19,'node in');st.i2t=S.text(46,146,'','cv');S.text(46,124,'רוחב','lbl idx');
   st.w1=S.line(65,216,130,186,'wire pos',{},S.gBack);st.w2=S.line(65,150,130,180,'wire pos',{},S.gBack);
@@ -139,6 +139,11 @@ SC.GL2={box:[380,270],dur:3,slow:1.3,
  }};
 
 /* PB1: firefighter plane, independence of axes */
+
+const flamePts=(cx,b,w,h)=>[[cx-w,b],[cx-w*.92,b+h*.3],[cx-w*.55,b+h*.52],[cx-w*.35,b+h*.8],[cx,b+h],[cx+w*.22,b+h*.66],[cx+w*.6,b+h*.5],[cx+w*.95,b+h*.28],[cx+w,b]];
+const PLANE={body:[[-26,4],[-20,7],[12,7],[25,2],[14,-4],[-26,-2]],tail:[[-26,4],[-32,15],[-22,15],[-16,7]],wing:[[-6,1],[-15,-9],[-3,-9],[8,1]],tank:[[-9,-3],[7,-3],[5,-7],[-7,-7]],win:[[8,6],[15,5],[18,2],[8,2]]};
+const placeP=(S,e,pts,ox,oy)=>S.setPoly(e,pts.map(([x,y])=>[ox+x,oy+y]));
+const HELI={cab:[[-12,-4],[-15,2],[-9,8],[7,8],[13,3],[12,-3],[7,-5]],boom:[[-12,2],[-33,6],[-33,3],[-12,-1]],win:[[2,7],[9,6],[11,2],[2,2]],skid:[[-12,-8],[10,-8],[10,-9.5],[-12,-9.5]]};
 const PB={Xf:1100,g:9.8};
 SC.PB1={box:[380,250],dur:1,slow:7,
  params:[{id:'v',label:'מהירות המטוס (מ״ש)',min:50,max:120,step:5,val:80,fmt:v=>nf(v,0)},{id:'H',label:'גובה (מ׳)',min:100,max:500,step:20,val:300,fmt:v=>nf(v,0)},{id:'d',label:'מרחק שחרור לפני האש (מ׳)',min:100,max:1000,step:10,val:400,fmt:v=>nf(v,0)}],
@@ -147,9 +152,17 @@ SC.PB1={box:[380,250],dur:1,slow:7,
  build(S,st){
   S.ground(30,10,370);
   const fx=20+PB.Xf*.24;
-  S.poly([[fx-9,30],[fx,60],[fx+9,30]],'fire',{style:'fill:#ff9600;stroke:#e08000'},S.gBack);S.text(fx,14,'האש','lbl strong');
+  st.fire=mk('g',{class:'flame'},S.gBack);
+  S.poly(flamePts(fx,30,15,44),'st',{style:'fill:#DC2626;stroke:#b91c1c;stroke-linejoin:round'},st.fire);
+  S.poly(flamePts(fx+1,30,10,32),'st',{style:'fill:#f59e0b;stroke:none'},st.fire);
+  S.poly(flamePts(fx+1,30,5,18),'st',{style:'fill:#fde047;stroke:none'},st.fire);
+  S.poly(flamePts(fx-17,30,6,18),'st',{style:'fill:#f97316;stroke:none'},st.fire);S.poly(flamePts(fx+18,30,6,15),'st',{style:'fill:#f97316;stroke:none'},st.fire);
+  S.text(fx,14,'האש','lbl strong');
   st.trail=S.path([[0,0]],'trail');
-  st.pl=S.poly([[0,0]],'bld');st.w=S.circle(0,0,5,'ball');st.lk=S.line(0,0,0,0,'st thin dash',{},S.gBack);
+  st.pw=S.poly([[0,0]],'st',{style:'fill:#94a3b8;stroke:#64748b'});st.pt=S.poly([[0,0]],'st',{style:'fill:#DC2626;stroke:#b91c1c'});
+  st.pb=S.poly([[0,0]],'st',{style:'fill:#f8fafc;stroke:#64748b;stroke-width:1.4;stroke-linejoin:round'});st.pk=S.poly([[0,0]],'st',{style:'fill:#2563EB;stroke:none'});st.pn=S.poly([[0,0]],'st',{style:'fill:#bfdbfe;stroke:#64748b'});
+  st.sp=[0,1,2,3,4].map(i=>S.circle(0,0,3,'st',{style:'fill:#38bdf8;stroke:none'}));
+  st.w=S.circle(0,0,5.5,'st',{style:'fill:#0ea5e9;stroke:#0369a1;stroke-width:1.2'});st.lk=S.line(0,0,0,0,'st thin dash',{},S.gBack);
   st.vx=S.arrow('vx','v_x',{});st.vy=S.arrow('vy','v_y',{lx:10});
   st.t1=S.text(190,236,'','lbl strong');st.t2=S.text(190,218,'','lbl muted');
  },
@@ -158,13 +171,14 @@ SC.PB1={box:[380,250],dur:1,slow:7,
   const f=t<.35?t/.35:(t-.35)/.65,fall=t>=.35;
   const tau=fall?f*T:0,xs=fall?xr+P.v*tau:xr*f,h=fall?P.H-.5*PB.g*tau*tau:P.H,hh=Math.max(0,h);
   const planeX=fall?xr+P.v*tau:xs;
-  S.setPoly(st.pl,[[px(planeX)-14,py(P.H)-2],[px(planeX)+14,py(P.H)-2],[px(planeX)+9,py(P.H)+6],[px(planeX)-14,py(P.H)+6]]);
+  const ox=px(planeX),oy=py(P.H);placeP(S,st.pw,PLANE.wing,ox,oy);placeP(S,st.pt,PLANE.tail,ox,oy);placeP(S,st.pb,PLANE.body,ox,oy);placeP(S,st.pn,PLANE.win,ox,oy);placeP(S,st.pk,PLANE.tank,ox,oy);
   st.w.style.display=fall?'':'none';if(fall)S.setCircle(st.w,px(xs),py(hh));
-  S.setLine(st.lk,px(planeX),py(P.H)-2,px(xs),py(hh));st.lk.style.display=fall?'':'none';
+  st.sp.forEach((c,i)=>{const q=Math.max(0,tau-(i+1)*T*.045),on=fall&&q>0&&f<.999;c.style.display=on?'':'none';if(on){S.setCircle(c,px(xr+P.v*q),py(Math.max(0,P.H-.5*PB.g*q*q)));c.setAttribute('r',String(4.2-i*.7));c.style.opacity=String(.75-i*.13)}});
+  S.setLine(st.lk,px(planeX),py(P.H)-8,px(xs),py(hh));st.lk.style.display=fall?'':'none';
   const pts=[];for(let i=0;i<=30;i++){const q=i/30*T;pts.push([px(xr+P.v*q),py(P.H-.5*PB.g*q*q)])}st.trail.setAttribute('points',S.pts(pts));
   const showV=P.layers.vel&&fall&&f<1;
   st.vx.set(px(xs),py(hh),px(xs)+P.v*.35,py(hh)).show(showV);st.vy.set(px(xs),py(hh),px(xs),py(hh)-PB.g*tau*.35).show(showV&&tau>.3);
-  const hit=Math.abs(P.d-R)<=30,done=fall&&f>=.99;
+  const hit=Math.abs(P.d-R)<=30,done=fall&&f>=.99;st.fire.style.opacity=done&&hit?.18:1;
   S.setText(st.t1,190,236,`זמן הנפילה ${nf(T,1)} שניות, טווח אופקי ${nf(R,0)} מטר`);
   S.setText(st.t2,190,218,done?(hit?'פגיעה: המים נחתו על האש':(P.d>R?'פספוס: שחרור מוקדם מדי, המים נחתו לפני האש':'פספוס: שחרור מאוחר מדי, המים נחתו אחרי האש')):'');
  }};
@@ -176,7 +190,7 @@ SC.BH1={box:[380,250],dur:1,slow:7,
  build(S,st){
   S.ground(30,10,370);
   st.trail=S.path([[0,0]],'trail');
-  st.heli=S.poly([[0,0]],'bld');st.rotor=S.line(0,0,0,0,'st');st.p=S.circle(0,0,5,'ball');st.lk=S.line(0,0,0,0,'st thin dash',{},S.gBack);
+  st.hb=S.poly([[0,0]],'st',{style:'fill:#f8fafc;stroke:#64748b;stroke-width:1.4;stroke-linejoin:round'});st.hm=S.poly([[0,0]],'st',{style:'fill:#94a3b8;stroke:#64748b'});st.hw=S.poly([[0,0]],'st',{style:'fill:#bfdbfe;stroke:#64748b'});st.hs=S.poly([[0,0]],'st',{style:'fill:#64748b;stroke:none'});st.rotor=S.line(0,0,0,0,'st',{style:'stroke:#475569;stroke-width:2.2'});st.mast=S.line(0,0,0,0,'st',{style:'stroke:#475569;stroke-width:2'});st.p=S.circle(0,0,5,'ball');st.lk=S.line(0,0,0,0,'st thin dash',{},S.gBack);
   st.vx=S.arrow('vx','v_x',{});st.vy=S.arrow('vy','v_y',{lx:10});
   st.t1=S.text(190,236,'','lbl strong');st.t2=S.text(190,218,'','lbl muted');
  },
@@ -185,8 +199,8 @@ SC.BH1={box:[380,250],dur:1,slow:7,
   const T=(P.vy+Math.sqrt(P.vy*P.vy+2*g*P.H))/g,R=P.vx*T,tau=t*T;
   const X=P.vx*tau,Y=Math.max(0,P.H+P.vy*tau-.5*g*tau*tau),HX=P.vx*tau,HY=P.H+P.vy*tau;
   const hx=px(HX),hy=py(HY);
-  S.setPoly(st.heli,[[hx-13,hy-5],[hx+13,hy-5],[hx+13,hy+5],[hx-13,hy+5]]);S.setLine(st.rotor,hx-16,hy+9,hx+16,hy+9);
-  S.setCircle(st.p,px(X),py(Y));S.setLine(st.lk,hx,hy-5,px(X),py(Y));
+  placeP(S,st.hm,HELI.boom,hx,hy);placeP(S,st.hb,HELI.cab,hx,hy);placeP(S,st.hw,HELI.win,hx,hy);placeP(S,st.hs,HELI.skid,hx,hy);S.setLine(st.mast,hx,hy+8,hx,hy+12);S.setLine(st.rotor,hx-26,hy+12.5,hx+26,hy+12.5);
+  S.setCircle(st.p,px(X),py(Y));S.setLine(st.lk,hx,hy-9,px(X),py(Y));
   const pts=[];for(let i=0;i<=30;i++){const q=i/30*T;pts.push([px(P.vx*q),py(Math.max(0,P.H+P.vy*q-.5*g*q*q))])}st.trail.setAttribute('points',S.pts(pts));
   const vyN=P.vy-g*tau,show=P.layers.vel&&t<.98;
   st.vx.set(px(X),py(Y),px(X)+P.vx*.9,py(Y)).show(show&&P.vx>0);st.vy.set(px(X),py(Y),px(X),py(Y)+vyN*.6).show(show&&Math.abs(vyN)>2);

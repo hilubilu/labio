@@ -78,7 +78,7 @@ SC.S3={box:[380,232],dur:4,slow:1,tfmt:null,
   st.aR.set(bx,by,bx-Math.cos(ph)*ka,by-Math.sin(ph)*ka).show(ka>6);
   st.Rd.set(cx,cy,bx,by,'R',-Math.sin(ph)*0+0,0).show(P.layers.rad);
   const T=2*Math.PI*P.R/P.v;
-  S.setText(st.t1,262,200,`a_R = ${nf(aR,1)} m/s²`);S.setText(st.t2,262,182,`T = 2πR/v = ${nf(T,2)} s`);S.setText(st.t3,262,164,`ω = v/R = ${nf(P.v/P.R,2)} rad/s`);S.setText(st.t4,262,146,`f = 1/T = ${nf(1/T,2)} Hz`);
+  S.setText(st.t1,246,200,`a_R = ${nf(aR,1)} m/s²`);S.setText(st.t2,246,182,`T = 2πR/v = ${nf(T,2)} s`);S.setText(st.t3,246,164,`ω = v/R = ${nf(P.v/P.R,2)} rad/s`);S.setText(st.t4,246,146,`f = 1/T = ${nf(1/T,2)} Hz`);
  }};
 
 /* S4: collisions */

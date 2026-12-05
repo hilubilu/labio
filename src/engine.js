@@ -38,9 +38,14 @@ function wireLinks(root){
 /* ============ SVG scene toolkit (y axis points UP) ============ */
 function setLabel(tx,text){
   tx.textContent='';
-  const str=String(text),re=/_([A-Za-z0-9]+)/g;let last=0,m;
-  const add=(t,sub)=>{if(!t)return;const e=mk('tspan',sub?{dy:3,'font-size':'72%'}:{},tx);e.textContent=t;if(sub){const r=mk('tspan',{dy:-3,'font-size':'100%'},tx);r.textContent='\u200b'}};
-  while((m=re.exec(str))){add(str.slice(last,m.index));add(m[1],true);last=m.index+m[0].length}
+  let str=String(text);
+  if(/[\u0590-\u05FF]/.test(str)){str=str.replace(/[^\u0590-\u05FF\s]*[A-Za-z0-9=<>+\u2212\u00D7\u00B7\u221A\u03A3][^\u0590-\u05FF\s]*(?:\s+[^\u0590-\u05FF\s]*[A-Za-z0-9=<>+\u2212\u00D7\u00B7\u221A\u03A3][^\u0590-\u05FF\s]*)*/g,r=>'\u2066'+r+'\u2069')}
+  const re=/_\{([^}]+)\}|_([A-Za-z0-9]+)/g;let last=0,m;
+  const LX=document.body.classList.contains('lx');
+  const add=(t,sub)=>{if(!t)return;
+    if(LX&&!sub){t.split(/([A-Za-z][A-Za-z0-9\u2032']*)/).forEach(p=>{if(!p)return;const isv=/^[A-Za-z]/.test(p);const e=mk('tspan',isv&&p.length<=2&&!/^(Hz|cm|km|ms|kg|mm|ln|dx|dy)$/.test(p)?{'font-style':'italic'}:{},tx);e.textContent=p});return}
+    const e=mk('tspan',sub?{dy:3,'font-size':'72%'}:{},tx);e.textContent=t;if(sub){const r=mk('tspan',{dy:-3,'font-size':'100%'},tx);r.textContent='\u200b'}};
+  while((m=re.exec(str))){add(str.slice(last,m.index));add(m[1]||m[2],true);last=m.index+m[0].length}
   add(str.slice(last));
 }
 class Scn{
@@ -70,7 +75,7 @@ class Scn{
     const svg=this.svg,sr=svg.getBoundingClientRect(),sc=sr.width/this.W;if(!sc)return;
     const all=[...svg.querySelectorAll('text')].filter(t=>t.textContent.trim());
     const rc=new Map();
-    for(const t of all){if(t._mv){t.setAttribute('x',t._bx);t.setAttribute('y',this.Y(t._by))}}
+    for(const t of all){if(t._mv){const o=t._o||[0,0];t.setAttribute('x',t._bx+o[0]);t.setAttribute('y',this.Y(t._by)+o[1])}}
     for(const t of all){const r=t.getBoundingClientRect();if(r.width>0)rc.set(t,{l:r.left,r:r.right,t:r.top,b:r.bottom})}
     const hit=(a,b)=>Math.min(a.r,b.r)-Math.max(a.l,b.l)>1&&Math.min(a.b,b.b)-Math.max(a.t,b.t)>2;
     const sh=(r,dx,dy)=>({l:r.l+dx*sc,r:r.r+dx*sc,t:r.t+dy*sc,b:r.b+dy*sc});
@@ -78,7 +83,9 @@ class Scn{
     const inb=(r)=>r.l>=sr.left-1&&r.r<=sr.right+1&&r.t>=sr.top-1&&r.b<=sr.bottom+1;
     const C=[[0,-12],[0,12],[14,0],[-14,0],[14,-12],[-14,-12],[14,12],[-14,12],[0,-24],[0,24],[26,0],[-26,0],[26,-14],[-26,-14],[26,14],[-26,14],[0,-36],[0,36]];
     for(const m of all){if(!m._mv||!rc.has(m))continue;const r=rc.get(m);if(!bad(m,r)&&inb(r))continue;
-      for(const [dx,dy] of C){const q=sh(r,dx,dy);if(inb(q)&&!bad(m,q)){m.setAttribute('x',m._bx+dx);m.setAttribute('y',this.Y(m._by)+dy);rc.set(m,q);break}}}
+      const po=m._o||[0,0];let placed=false;
+      for(const [dx,dy] of [[0,0],...C]){const ex=dx-po[0],ey=dy-po[1],q=sh(r,ex,ey);if(inb(q)&&!bad(m,q)){m.setAttribute('x',m._bx+dx);m.setAttribute('y',this.Y(m._by)+dy);m._o=[dx,dy];rc.set(m,q);placed=true;break}}
+      if(!placed){m._o=po}}
   }
   ground(y,x1,x2,depth=14){this.rect(x1,y-depth,x2-x1,depth,'hatchfill',{},this.gBack);this.line(x1,y,x2,y,'ground',{},this.gBack)}
   arrow(key,label,o={}){
@@ -195,6 +202,25 @@ function mountScene(host,def,root){
   /* save battery/CPU: pause when scrolled away or tab hidden */
   if('IntersectionObserver' in window){new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(!vis&&playing)stop()},{threshold:0}).observe(host)}
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop()});
+  /* static scenes: no play bar when time changes nothing */
+  (function(){const d=durOf();if(!(d>0))return;const keep=t;t=0;def.update(st,0,P,S);const a=svg.innerHTML;t=d*.5;def.update(st,d*.5,P,S);const b=svg.innerHTML;t=keep;
+    if(a===b){$('.ctrl',host).hidden=true;host.classList.add('static')}})();
+  /* direct manipulation: drag on the drawing sets the main parameter */
+  if(def.drag){
+    const dg=def.drag,pr=(def.params||[]).find(q=>q.id===dg.id),wrap=$('.scn-wrap',host);
+    if(pr){
+      const lab=pr._inp.closest('label');lab.hidden=true;
+      const hint=document.createElement('div');hint.className='draghint';hint.textContent='גררו על השרטוט כדי לשנות';opts.insertBefore(hint,opts.firstChild);
+      wrap.classList.add('draggable');wrap.style.touchAction=dg.axis==='y'||dg.angle?'none':'pan-y';
+      let on=false;
+      const setFromEvent=ev=>{const m=svg.getScreenCTM();if(!m)return;const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(m.inverse());
+        let v=dg.fromPt(q.x,S.Y(q.y),P,st);if(v==null||isNaN(v))return;v=clamp(Math.round(v/pr.step)*pr.step,pr.min,pr.max);v=+v.toFixed(6);
+        if(v!==P[dg.id]){P[dg.id]=v;pr._inp.value=v;pr._upd();stop();paint(true)}};
+      wrap.addEventListener('pointerdown',ev=>{on=true;try{wrap.setPointerCapture(ev.pointerId)}catch(_){ }setFromEvent(ev)});
+      wrap.addEventListener('pointermove',ev=>{if(on)setFromEvent(ev)});
+      ['pointerup','pointercancel'].forEach(n=>wrap.addEventListener(n,()=>{on=false}));
+    }
+  }
   paint();
   return api;
 }

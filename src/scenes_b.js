@@ -128,14 +128,14 @@ SC.C1={box:[380,170],dur:6,slow:1,tfmt:null,
   st.axis=S.line(cx,py,cx,14,'dash thin');
   st.orb=S.path([[0,0]],'trail');
   st.str=S.line(0,0,0,0,'st thick');st.ball=S.circle(0,0,7,'ball');
-  st.T=S.arrow('T','T',{lx:12});st.mg=S.arrow('mg','mg',{lx:14});st.aR=S.arrow('aR','a_R',{ly:10});
+  st.T=S.arrow('T','T',{lx:-14,ly:6});st.mg=S.arrow('mg','mg',{lx:16});st.aR=S.arrow('aR','a_R',{ly:-14});
   /* inset */
   const ix=300,iy=150;st.ix=ix;st.iy=iy;
   S.rect(ix-64,iy-104,128,120,'inset',{},S.gBack);
   st.i_ax=S.line(ix,iy,ix,iy-88,'dash thin');
   st.i_str=S.line(0,0,0,0,'st thick');st.i_r=S.line(0,0,0,0,'dash thin');st.i_ball=S.circle(0,0,4.5,'ball');
   st.i_al=S.arc('al');st.i_L=S.text(0,0,'L','lbl strong');st.i_R=S.dim('R');st.i_h=S.dim('h');
-  st.i_info=S.text(ix-58,iy-98,'','lbl muted',{'text-anchor':'start'});
+  st.i_info=S.text(ix-100,iy-98,'','lbl muted',{'text-anchor':'start'});
  },
  update(st,t,P,S){
   const f=P.f,cosA=Math.min(1,CPD.slope/(f*f)),al=Math.acos(cosA),Lp=st.Lp,cx=st.cx,py=st.py;
@@ -144,7 +144,7 @@ SC.C1={box:[380,170],dur:6,slow:1,tfmt:null,
   st.orb.setAttribute('points',S.pts(orb));
   const bx=cx+R*Math.cos(ph),by=yb+.3*R*Math.sin(ph);
   S.setLine(st.str,cx,py,bx,by);S.setCircle(st.ball,bx,by);
-  const fl=P.layers.frc,k0=20,Tm=k0/Math.max(cosA,.05),am=k0*Math.tan(al),kk=Math.min(1,105/Math.max(Tm,am,k0));
+  const fl=P.layers.frc,k0=24,Tm=k0/Math.max(cosA,.05),am=k0*Math.tan(al),kk=Math.min(1,112/Math.max(Tm,am,k0));
   let dx=cx-bx,dy=py-by,dl=Math.hypot(dx,dy)||1;
   st.T.set(bx,by,bx+dx/dl*Tm*kk,by+dy/dl*Tm*kk).show(fl&&al>.03);
   st.mg.set(bx,by,bx,by-k0*kk).show(fl);
@@ -156,7 +156,7 @@ SC.C1={box:[380,170],dur:6,slow:1,tfmt:null,
   st.i_al.set(ix,iy,22,-90,-90+deg(al),'α',9).show(al>.05);
   S.setText(st.i_L,ix+Li*Math.sin(al)/2+(al>.1?8:10),iy-Li*cosA/2+2,'L');
   st.i_R.set(ix,iby-8,ibx,iby-8,'R',0,8);st.i_h.set(ix-14,iy,ix-14,iby,'h',-8,0);
-  S.setText(st.i_info,ix-58,iy-98,'α = '+nf(deg(al),1)+'°   cosα = '+nf(cosA,2));
+  S.setText(st.i_info,ix-100,clamp(iy-98,14,150),'α = '+nf(deg(al),1)+'°   cosα = '+nf(cosA,2));
  }};
 
 /* ---------- C2: 2006 Q4 banked road ---------- */
@@ -167,7 +167,7 @@ SC.C2={box:[380,236],dur:8,slow:1,tfmt:null,
   S.ground(34,0,170,8);
   st.road=S.poly([[0,0],[1,0],[1,1]],'bld');
   st.car=rbox(S,'obj blockA',44,22);
-  st.mg=S.arrow('mg','mg',{lx:14});st.N=S.arrow('N','N',{lx:-10,ly:2});st.f=S.arrow('f','f',{ly:-8});st.aR=S.arrow('aR','a_R',{ly:10});
+  st.mg=S.arrow('mg','mg',{lx:16,ly:14});st.N=S.arrow('N','N',{lx:12,ly:0});st.f=S.arrow('f','f',{ly:-8});st.aR=S.arrow('aR','a_R',{ly:11});
   st.al=S.arc('al');
   st.info=S.text(8,220,'','lbl muted',{'text-anchor':'start'});st.info2=S.text(8,204,'','lbl strong',{'text-anchor':'start'});
   /* top view */
@@ -182,15 +182,15 @@ SC.C2={box:[380,236],dur:8,slow:1,tfmt:null,
   S.setPoly(st.road,[[x0,20],[x0,y0],[ex,ey],[ex,20]]);
   const u=[Math.cos(th),Math.sin(th)],n=[-Math.sin(th),Math.cos(th)],s=72,c=[x0+u[0]*s+n[0]*11,y0+u[1]*s+n[1]*11];
   st.car.set(c[0],c[1],P.th);
-  const k=4,fl=P.layers.frc;
+  const k=5,fl=P.layers.frc;
   st.mg.set(c[0],c[1],c[0],c[1]-G*k).show(fl);
   st.N.set(c[0],c[1],c[0]+n[0]*N*k,c[1]+n[1]*N*k).show(fl);
   /* f positive = down-slope (toward the center side) */
   st.f.set(c[0],c[1],c[0]-u[0]*f*k,c[1]-u[1]*f*k).show(fl&&Math.abs(f)*k>4);
-  st.aR.set(c[0],c[1]+30,c[0]-ar*k,c[1]+30).show(fl&&ar*k>4);
+  st.aR.set(190,58,190-ar*4,58).show(fl&&ar*4>4);
   st.al.set(x0,y0,38,0,P.th,'θ',9).show(P.th>1);
   const ratio=Math.abs(f)/N,ok=ratio<=mu+1e-6;
-  S.setText(st.info,8,220,'N = '+nf(N,2)+'·m   f = '+nf(f,2)+'·m  ('+(f>=0?'מורד':'מעלה')+')   [ליחידת מסה]');
+  S.setText(st.info,8,220,'N = '+nf(N,1)+'   f = '+nf(f,1)+' ('+(f>=0?'מורד':'מעלה')+')  [ליחידת מסה]');
   S.setText(st.info2,8,204,ok?'|f| / N = '+nf(ratio,2)+' ≤ μ = 0.4 — אין החלקה':'|f| / N = '+nf(ratio,2)+' > μ = 0.4 — מחליק!');
   st.info2.style.fill=ok?'var(--hl)':'var(--ink)';
   const ph=v/20*t,cx=281+52*Math.cos(ph),cy=118+52*Math.sin(ph);
